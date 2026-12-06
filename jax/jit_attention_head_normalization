@@ -1,0 +1,35 @@
+import jax
+import jax.numpy as jnp
+
+@jax.jit(static_argnames=['num_heads'])
+def per_head_rms_norm(x: jax.Array, num_heads: int) -> dict:
+    """
+    Returns a dict with heads of shape (B, num_heads, T, D // num_heads) and merged of shape (B, T, D), both float32.
+    """
+    # x is (B, T, D)
+    # Output should be 
+        # heads --> (B, H, T, D_h)
+        # merged --> (B, T, D)
+    H = num_heads
+    B, T, D = x.shape
+    DH = D // num_heads
+
+    def normalize(vec):
+        Dk = vec.shape[-1]
+        vec = jnp.sum(vec ** 2) / Dk
+        return jnp.sqrt(vec + 1e-6)
+        
+    x_per_head = jnp.reshape(x, (B, T, H, DH))  # B x T x H x DH
+    x_per_head = jnp.swapaxes(x_per_head, 1, 2) # B x H x T x DH
+    norm_val = jnp.apply_along_axis(normalize, axis=-1, arr=x_per_head) # B x H x T
+    norm_val = jnp.expand_dims(norm_val, axis=-1)
+    normalized_x = x_per_head / norm_val
+
+    
+    rearanged_x = jnp.swapaxes(normalized_x, 1, 2) # B x T x H x D_h
+    merged = jnp.reshape(rearanged_x, (B, T, D))
+    return {
+        "heads": normalized_x,
+        "merged": merged
+    }
+    
