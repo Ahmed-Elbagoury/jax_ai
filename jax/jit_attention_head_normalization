@@ -17,7 +17,7 @@ def per_head_rms_norm(x: jax.Array, num_heads: int) -> dict:
     x_per_head = jnp.reshape(x, (B, T, H, DH))  # B x T x H x DH
     x_per_head = jnp.swapaxes(x_per_head, 1, 2) # B x H x T x DH
     norm_val = jnp.mean(x_per_head**2, axis=-1, keepdims=True)
-    inv_norm_val = jnp.lsqrt(norm_val + 1e-6)
+    inv_norm_val = jax.lax.lsqrt(norm_val + 1e-6)
     normalized_x = x_per_head * norm_val
 
     
