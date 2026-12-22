@@ -7,7 +7,7 @@ def pairwise_metrics(a: jax.Array, b: jax.Array) -> dict:
     """
     # jnp.linalg.norm(
     def euclidian_dist(x, y):
-        return jnp.pow(jnp.linalg.norm(x - y), 2)
+        return jnp.sum(jnp.pow(x - y, 2))
 
     def cos_sim(x, y):
         dot = jnp.dot(x, y)
@@ -15,8 +15,11 @@ def pairwise_metrics(a: jax.Array, b: jax.Array) -> dict:
         y_norm = jnp.linalg.norm(y)
         return dot / (jnp.maximum(x_norm * y_norm, 1e-8))
 
-
+    a = jnp.asarray(a, dtype = jnp.float32)
+    b = jnp.asarray(b, dtype = jnp.float32)
+    
     euclidian = jax.vmap(jax.vmap(euclidian_dist, in_axes= (None, 0)), in_axes=(0, None))
     cos = jax.vmap(jax.vmap(cos_sim, in_axes= (None, 0)), in_axes=(0, None))
 
     return {"sq_dist": euclidian(a, b), "cosine": cos(a, b)}
+
